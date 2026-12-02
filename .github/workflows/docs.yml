@@ -1,0 +1,29 @@
+name: Check lab documentation
+
+on:
+  push:
+    paths:
+      - '**/*.md'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - '**/*.md'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the README and investigation template
+        run: |
+          test -s README.md
+          test -s investigations/template.md
+          grep -Fq '(./investigations/template.md)' README.md
