@@ -22,7 +22,7 @@ I set up this VMware lab to practise connecting network activity with the logs a
 ## Progress
 
 - [x] Set up VMware with Kali Linux and Ubuntu.
-- [x] [Verify the Ubuntu forwarder connection to Splunk](./investigations/ubuntu-splunk-forwarding.md).
+- [x] [Verify the Ubuntu forwarder connection to Splunk](./troubleshoots/ubuntu-splunk-forwarding.md).
 - [ ] Confirm that a test event from `/var/log/syslog` appears in Splunk.
 - [ ] Run the first network exercise and collect the resulting logs.
 - [ ] Document and validate the first Splunk investigation.
