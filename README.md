@@ -1,6 +1,6 @@
 # Purple Team Lab
 
-I set up this VMware lab to practise connecting network activity with the logs a SOC analyst would investigate. The VMware setup is complete. The first network simulation and Splunk investigation are planned.
+I set up this VMware lab to practise connecting network activity with the logs a SOC analyst would investigate. I've verified that Splunk receives the Ubuntu forwarder's own logs. My next step is to confirm that Ubuntu system logs arrive before I run the first network exercise.
 
 ## Lab setup
 
@@ -9,7 +9,7 @@ I set up this VMware lab to practise connecting network activity with the logs a
 | VMware | Runs the Kali Linux and Ubuntu virtual machines |
 | Kali Linux | Generates controlled activity for planned lab exercises |
 | Ubuntu | Provides system and event logs for investigation |
-| Splunk | Planned workspace for querying and reviewing lab events |
+| Splunk | Runs on Windows and receives logs from the Ubuntu forwarder |
 
 ## Investigation workflow
 
@@ -22,5 +22,7 @@ I set up this VMware lab to practise connecting network activity with the logs a
 ## Progress
 
 - [x] Set up VMware with Kali Linux and Ubuntu.
+- [x] [Verify the Ubuntu forwarder connection to Splunk](./investigations/ubuntu-splunk-forwarding.md).
+- [ ] Confirm that a test event from `/var/log/syslog` appears in Splunk.
 - [ ] Run the first network exercise and collect the resulting logs.
 - [ ] Document and validate the first Splunk investigation.
