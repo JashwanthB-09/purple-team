@@ -59,6 +59,11 @@ I prepared a script to check file access, add a syslog input if needed and write
 - [ ] Restore normal searches with a valid Splunk licence.
 - [ ] Check that the forwarder can read `/var/log/syslog`. If the file has no active input, add one for the `main` index.
 - [ ] Generate a unique message on Ubuntu and confirm it reaches the local file.
+- [ ] Find the same marker in Splunk and compare the host, source and event time.
+
+### How I'll test Ubuntu syslog
+
+I'll use `logger` to write a test message with the current Unix timestamp in its name. That gives me a marker I can recognise even if I've run the test before. I'll use `grep` to check that Ubuntu recorded it locally first.
 
 ```bash
 marker="UbuntuSplunkTest-$(date +%s)"
@@ -67,11 +72,43 @@ sleep 2
 sudo grep -F "$marker" /var/log/syslog
 ```
 
-- [ ] Search Splunk for the same marker, replacing the example hostname with my VM's hostname.
+This is the path I expect the message to take through my lab.
+
+```text
+Ubuntu VM  →  /var/log/syslog  →  Universal Forwarder  →  TCP 9997  →  Splunk on Windows
+```
+
+### How I read the Splunk query
+
+Once I see the marker in the local file, I'll run this Search Processing Language (SPL) query in Splunk.
 
 ```spl
 index=main host="ubuntu-lab" source="/var/log/syslog" UbuntuSplunkTest* earliest=-15m
 | table _time host source _raw
 ```
 
-I'll mark this check complete when the exact marker from `/var/log/syslog` appears in `_raw` for the Ubuntu host.
+The first line filters the events. I want all five conditions to match.
+
+| Search term | What I'm checking |
+| --- | --- |
+| `index=main` | I search the index I plan to use for the Ubuntu syslog input. |
+| `host="ubuntu-lab"` | I limit the search to my Ubuntu VM. I replace `ubuntu-lab` with the actual host value when I run it. |
+| `source="/var/log/syslog"` | I select the system log file. This filter excludes the forwarder's own `metrics.log` and `splunkd.log` events. |
+| `UbuntuSplunkTest*` | The `*` wildcard matches any suffix after `UbuntuSplunkTest`, including the timestamp I added. |
+| `earliest=-15m` | I look back 15 minutes so I can find the event I just generated. |
+
+The pipe (`|`) passes the matching events to `table`. I chose four columns so I can compare the event time (`_time`), machine (`host`), file (`source`) and original log message (`_raw`) with what I saw on Ubuntu.
+
+### What would count as a match?
+
+This is an example of the result I expect. I haven't verified a live syslog event yet.
+
+| `_time` | `host` | `source` | `_raw` |
+| --- | --- | --- | --- |
+| 16:30:00 IST | `ubuntu-lab` | `/var/log/syslog` | `Dec 17 16:30:00 ubuntu-lab splunk-lab: UbuntuSplunkTest-1797505200` |
+
+The wildcard could also find an earlier test. I'll mark this check complete only when the exact marker I found with `grep` appears in `_raw` for the expected host and source.
+
+### Why this matters for purple teaming
+
+In my first exercise, I'll generate controlled activity on the red team side and look for the expected evidence on the blue team side. If a search comes back empty, I need to know whether Ubuntu recorded the event, whether Splunk received it and whether my query matched it. Checking each step helps me narrow down where the evidence went missing.
