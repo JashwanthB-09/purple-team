@@ -1,6 +1,6 @@
 # Purple Team Lab
 
-I set up this VMware lab to practise connecting network activity with the logs a SOC analyst would investigate. I've verified that Splunk receives the Ubuntu forwarder's own logs. My next step is to confirm that Ubuntu system logs arrive before I run the first network exercise.
+I set up this VMware lab to practise connecting network activity with the logs a SOC analyst would investigate. I verified that a test message written to `/var/log/auth.log` on Ubuntu reached Splunk on Windows. My next step is to check how a failed `sudo` attempt appears in those logs.
 
 ## Lab setup
 
@@ -23,6 +23,8 @@ I set up this VMware lab to practise connecting network activity with the logs a
 
 - [x] Set up VMware with Kali Linux and Ubuntu.
 - [x] [Verify the Ubuntu forwarder connection to Splunk](./troubleshoots/ubuntu-splunk-forwarding.md).
+- [x] [Fix authentication log permissions and verify a fresh event in Splunk](./troubleshoots/ubuntu-splunk-forwarding.md#ubuntu-authentication-logs).
+- [ ] Verify a failed `sudo` attempt in Splunk.
 - [ ] Confirm that a test event from `/var/log/syslog` appears in Splunk.
 - [ ] Run the first network exercise and collect the resulting logs.
 - [ ] Document and validate the first Splunk investigation.

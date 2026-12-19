@@ -4,13 +4,13 @@ I couldn't find my Ubuntu system logs in Splunk. At first I suspected a connecti
 
 | Field | What I recorded |
 | --- | --- |
-| Status | In progress. I verified the forwarder connection. I still need to verify Ubuntu syslog. |
+| Status | Verified forwarding for `/var/log/auth.log` on 19 December. `/var/log/syslog` remains open. |
 | Objective | Confirm that I can find a new Ubuntu system event in Splunk before running my first network exercise. |
 | Lab setup | Ubuntu VM with Splunk Universal Forwarder, VMware NAT and Splunk Enterprise on Windows |
-| Time window | 17 December 2026, 16:25:38 to 16:40:38 IST (UTC+05:30) |
-| Log sources | Splunk's `_internal` index, the forwarder's `metrics.log` and `splunkd.log`, and the expected Ubuntu source `/var/log/syslog` |
+| Initial time window | 17 December 2026, 16:25:38 to 16:40:38 IST (UTC+05:30) |
+| Log sources | Splunk's `_internal` index, the forwarder's `metrics.log` and `splunkd.log`, Ubuntu authentication events from `/var/log/auth.log` and a planned check of `/var/log/syslog` |
 
-## What I checked
+## Initial checks on 17 December
 
 1. I confirmed that Splunk was listening on TCP port `9997` on Windows. The inbound firewall rule allowed that port.
 2. On Ubuntu, I checked the running `splunkd` processes and ran `sudo /opt/splunkforwarder/bin/splunk btool outputs list` to see the configured destinations.
@@ -19,7 +19,7 @@ I couldn't find my Ubuntu system logs in Splunk. At first I suspected a connecti
 
 ## How I checked the connection
 
-I used the receiver's connection records to check which addresses were sending data. I replaced my VM's hostname with `ubuntu-lab` in the searches below.
+I used the receiver's connection records to check which addresses were sending data. I replaced my VM's hostname with `ubuntu-lab` in the two connection searches below.
 
 ```spl
 index=_internal source=*metrics.log* group=tcpin_connections hostname="ubuntu-lab" earliest=-1h
@@ -45,18 +45,100 @@ I used this 15-minute window as a baseline for the forwarder's own activity. I r
 | `/opt/splunkforwarder/var/log/splunk/splunkd.log` | 105 | 16:40:18 |
 | **Total** | **767** | |
 
-## Finding and validation
+## Findings on 17 December
 
 The `host` field told me which machine sent the events. The `source` field showed me why I still couldn't confirm that Splunk was collecting Ubuntu system logs.
 
 - **Search access.** The expired trial blocked my search across normal data indexes. The internal search still worked.
 - **Ubuntu system logs.** I confirmed that `/var/log/syslog` existed. A separate 24-hour check of `per_source_thruput` showed no entries for that file. I still need to check whether the forwarder monitors it and whether its service account can read it.
 
-I prepared a script to check file access, add a syslog input if needed and write a test message. I tested it in a simulation and staged it through VMware Tools. I left the live forwarder configuration, firewall and licence unchanged.
+I prepared a script to check file access, add a syslog input if needed and write a test message. I tested it in a simulation and staged it through VMware Tools. At that stage I left the live forwarder configuration, firewall and licence unchanged.
 
-## Follow-up
+## Ubuntu authentication logs
 
-- [ ] Restore normal searches with a valid Splunk licence.
+On 19 December 2026, my first 24-hour search returned **zero events**. The forwarder had an established TCP connection to port `9997`, so I checked which files it collected and whether it could read them.
+
+![Splunk returned zero events for the 24-hour search before I added the input](./images/auth-log/before.png)
+
+### Check the input and file access
+
+`etc/system/local/inputs.conf` was missing. I used `btool` to see the combined configuration across all input files. The listed monitors covered the forwarder's own files. None covered `/var/log/auth.log`.
+
+```bash
+sudo -u splunkfwd /opt/splunkforwarder/bin/splunk btool inputs list | grep '^\[monitor://'
+ls -l /var/log/auth.log
+sudo -u splunkfwd test -r /var/log/auth.log && echo "Readable" || echo "Not readable"
+```
+
+The file belonged to `syslog:adm` with mode `0640`. The service account `splunkfwd` was outside that group and the check returned `Not readable`.
+
+### Grant read access and add the monitor
+
+I gave the service account read access to this file only. The first permission check still reported a failure, so I inspected the access control list and tried reading a line as the service account.
+
+```bash
+sudo setfacl -m u:splunkfwd:r /var/log/auth.log
+sudo getfacl /var/log/auth.log
+sudo -u splunkfwd head -n 1 /var/log/auth.log
+```
+
+I saw `user:splunkfwd:r--` and the first log line printed successfully. I then added the missing input.
+
+```bash
+sudo -u splunkfwd /opt/splunkforwarder/bin/splunk add monitor /var/log/auth.log
+sudo -u splunkfwd /opt/splunkforwarder/bin/splunk list monitor
+```
+
+The CLI confirmed `Added monitor of '/var/log/auth.log'.` If the CLI requests a login, use the credentials configured on the Universal Forwarder. After log rotation, check that the service account can still read the replacement file.
+
+### Verify a fresh event in Splunk
+
+I wrote a test message and found it in the local log. The example below uses a fresh marker for each run. In the screenshots, the original test marker is `JASH_SPLUNK_TEST_123`.
+
+```bash
+marker="AuthLab-$(date +%s)"
+echo "$marker"
+logger -p authpriv.notice "$marker"
+sleep 2
+sudo -u splunkfwd tail -n 15 /var/log/auth.log
+```
+
+The Ubuntu log shows the marker at 18:43:18 IST.
+
+![Ubuntu auth.log showing the test message written by logger](./images/auth-log/ubuntu.png)
+
+In Search & Reporting, I selected **Last 24 hours** and grouped events by machine and file.
+
+```spl
+index=*
+| stats count by host source
+```
+
+The same search now returned 85 events from one file.
+
+![Splunk groups 85 events under the Ubuntu host and /var/log/auth.log](./images/auth-log/count.png)
+
+I then opened the events for the authentication log and compared the message and timestamp with the Ubuntu terminal.
+
+```spl
+index=* source="/var/log/auth.log"
+```
+
+The row at **18:43:18.967** contains `JASH_SPLUNK_TEST_123`.
+
+![Splunk Events view showing the same test marker and timestamp as Ubuntu](./images/auth-log/received.png)
+
+| Evidence | Result |
+| --- | --- |
+| Host and source | `victim-VMware-Virtual-Platform` · `/var/log/auth.log` |
+| Events in the 24-hour search | 85 |
+| Test message | Same marker on Ubuntu and in Splunk at 18:43:18 IST on 19 December 2026 |
+
+The matching message confirmed that a new event reached Splunk. The **85 events** include routine session and command records. I still need to generate a controlled failed `sudo` attempt and verify its own event before reporting a detection.
+
+## Follow-up for Ubuntu syslog
+
+- [ ] Confirm the current licence status. The 19 December search across normal indexes succeeded.
 - [ ] Check that the forwarder can read `/var/log/syslog`. If the file has no active input, add one for the `main` index.
 - [ ] Generate a unique message on Ubuntu and confirm it reaches the local file.
 - [ ] Find the same marker in Splunk and compare the host, source and event time.
