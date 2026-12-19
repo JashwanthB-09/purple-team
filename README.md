@@ -2,6 +2,8 @@
 
 I set up this VMware lab to practise connecting network activity with the logs a SOC analyst would investigate. I verified that a test message written to `/var/log/auth.log` on Ubuntu reached Splunk on Windows. My next step is to check how a failed `sudo` attempt appears in those logs.
 
+[**Ubuntu authentication logs in Splunk**](./troubleshoots/ubuntu-auth-log-forwarding.md) — A step-by-step walkthrough with seven screenshots showing how I traced an empty search to a permissions problem and a missing file monitor.
+
 ## Lab setup
 
 | Component | Role |
@@ -23,7 +25,7 @@ I set up this VMware lab to practise connecting network activity with the logs a
 
 - [x] Set up VMware with Kali Linux and Ubuntu.
 - [x] [Verify the Ubuntu forwarder connection to Splunk](./troubleshoots/ubuntu-splunk-forwarding.md).
-- [x] [Fix authentication log permissions and verify a fresh event in Splunk](./troubleshoots/ubuntu-splunk-forwarding.md#ubuntu-authentication-logs).
+- [x] [Fix authentication log permissions and verify a fresh event in Splunk](./troubleshoots/ubuntu-auth-log-forwarding.md).
 - [ ] Verify a failed `sudo` attempt in Splunk.
 - [ ] Confirm that a test event from `/var/log/syslog` appears in Splunk.
 - [ ] Run the first network exercise and collect the resulting logs.
