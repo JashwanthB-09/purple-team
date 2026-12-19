@@ -23,7 +23,7 @@ index=*
 
 The first line searches the regular indexes I can access. The second line groups the results by machine (`host`) and file (`source`). I expected one row for my Ubuntu VM with `/var/log/auth.log` in the source column.
 
-![Splunk shows zero events and an empty Statistics tab for the host and source search](./images/auth-log/before.png)
+![Splunk shows zero events and an empty Statistics tab for the host and source search](https://raw.githubusercontent.com/JashwanthB-09/purple-team/63c751df05ccfeacabd983b2c4d4576d75ba0688/troubleshoots/images/auth-log/before.png)
 
 **Figure 1.** The search finished at 18:35 with **0 events**. The empty Statistics tab gave me no file to inspect. In my [earlier connection check](./ubuntu-splunk-forwarding.md#baseline-and-evidence), I had found 767 records in Splunk’s internal index. They came from the forwarder’s own logs. That explained how the connection could be working while this search was empty.
 
@@ -49,7 +49,7 @@ ls -l /var/log/auth.log
 sudo -u splunkfwd test -r /var/log/auth.log && echo "Readable" || echo "Not readable"
 ```
 
-![Ubuntu lists auth.log with owner syslog and group adm, then prints Not readable for splunkfwd](./images/auth-log/unreadable.png)
+![Ubuntu lists auth.log with owner syslog and group adm, then prints Not readable for splunkfwd](https://raw.githubusercontent.com/JashwanthB-09/purple-team/63c751df05ccfeacabd983b2c4d4576d75ba0688/troubleshoots/images/auth-log/unreadable.png)
 
 **Figure 2.** The first line showed that the file existed. The permissions `-rw-r-----` gave the owner (`syslog`) read and write access and the group (`adm`) read access. Other users had no access. The last line showed **Not readable**.
 
@@ -72,7 +72,7 @@ namei -l /var/log/auth.log
 sudo -u splunkfwd head -n 1 /var/log/auth.log
 ```
 
-![Ubuntu shows the read ACL for splunkfwd and successfully prints the first line of auth.log](./images/auth-log/read-access.png)
+![Ubuntu shows the read ACL for splunkfwd and successfully prints the first line of auth.log](https://raw.githubusercontent.com/JashwanthB-09/purple-team/63c751df05ccfeacabd983b2c4d4576d75ba0688/troubleshoots/images/auth-log/read-access.png)
 
 **Figure 3.** The entry `user:splunkfwd:r--` shows the new permission. At the bottom, `head` printed a timestamped record. The words “Failed to activate service” belong to an older log entry. Seeing that text confirmed that the file read succeeded. The screenshot does not explain why the earlier quick check still failed.
 
@@ -87,7 +87,7 @@ sudo -u splunkfwd /opt/splunkforwarder/bin/splunk add monitor /var/log/auth.log
 sudo -u splunkfwd /opt/splunkforwarder/bin/splunk list monitor
 ```
 
-![The command output confirms that Splunk added a monitor for /var/log/auth.log](./images/auth-log/monitor.png)
+![The command output confirms that Splunk added a monitor for /var/log/auth.log](https://raw.githubusercontent.com/JashwanthB-09/purple-team/63c751df05ccfeacabd983b2c4d4576d75ba0688/troubleshoots/images/auth-log/monitor.png)
 
 **Figure 4.** The important line is near the top, just below the ownership warnings. It says `Added monitor of '/var/log/auth.log'.` The longer list below starts with Splunk’s own directories. The confirmation told me the forwarder accepted the input. I still needed evidence that a new event reached Windows.
 
@@ -102,7 +102,7 @@ logger -p authpriv.notice "JASH_SPLUNK_TEST_123"
 sudo -u splunkfwd tail -n 15 /var/log/auth.log
 ```
 
-![Ubuntu displays the test message JASH_SPLUNK_TEST_123 in auth.log at 18:43:18 IST](./images/auth-log/ubuntu.png)
+![Ubuntu displays the test message JASH_SPLUNK_TEST_123 in auth.log at 18:43:18 IST](https://raw.githubusercontent.com/JashwanthB-09/purple-team/63c751df05ccfeacabd983b2c4d4576d75ba0688/troubleshoots/images/auth-log/ubuntu.png)
 
 **Figure 5.** I found `victim: JASH_SPLUNK_TEST_123` at **18:43:18.967346 IST**. This gave me a message and a timestamp to compare with Splunk. If the message had been missing here, I would have checked Ubuntu’s logging rules first.
 
@@ -123,7 +123,7 @@ index=*
 | stats count by host source
 ```
 
-![One Statistics row shows 85 events for victim-VMware-Virtual-Platform from /var/log/auth.log](./images/auth-log/count.png)
+![One Statistics row shows 85 events for victim-VMware-Virtual-Platform from /var/log/auth.log](https://raw.githubusercontent.com/JashwanthB-09/purple-team/63c751df05ccfeacabd983b2c4d4576d75ba0688/troubleshoots/images/auth-log/count.png)
 
 **Figure 6.** At 18:45 the Statistics tab contained one row. Reading across it answered three questions.
 
@@ -143,7 +143,7 @@ I filtered the search to the authentication log and opened the **Events** tab so
 index=* source="/var/log/auth.log"
 ```
 
-![The Splunk Events tab shows JASH_SPLUNK_TEST_123 at 18:43:18.967 alongside routine sudo session activity](./images/auth-log/received.png)
+![The Splunk Events tab shows JASH_SPLUNK_TEST_123 at 18:43:18.967 alongside routine sudo session activity](https://raw.githubusercontent.com/JashwanthB-09/purple-team/63c751df05ccfeacabd983b2c4d4576d75ba0688/troubleshoots/images/auth-log/received.png)
 
 **Figure 7.** The event at **18:43:18.967** contains the same marker I saw in Ubuntu. Splunk displays milliseconds in the Time column. The raw event preserves the longer timestamp.
 

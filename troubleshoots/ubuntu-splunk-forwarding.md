@@ -75,7 +75,7 @@ I found two gaps. The `splunkfwd` account lacked read permission on `/var/log/au
 | [Forwarder configuration](./ubuntu-auth-log-forwarding.md#5-how-i-added-the-missing-monitor) | The CLI confirmed that it added the file monitor. |
 | [Ubuntu and Splunk](./ubuntu-auth-log-forwarding.md#8-did-the-exact-message-arrive) | Both recorded the same test message at 18:43:18 IST. |
 
-![Splunk shows the Ubuntu host, authentication log path and 85 events after the fix](./images/auth-log/count.png)
+![Splunk shows the Ubuntu host, authentication log path and 85 events after the fix](https://raw.githubusercontent.com/JashwanthB-09/purple-team/63c751df05ccfeacabd983b2c4d4576d75ba0688/troubleshoots/images/auth-log/count.png)
 
 The same search now showed **85 events** from the Ubuntu authentication log. The count included ordinary session activity. Finding my fresh test message in both places confirmed that forwarding worked. I still need to test failed-password detection and verify the separate `/var/log/syslog` input.
 
